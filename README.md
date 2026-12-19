@@ -8,7 +8,7 @@ On 166 incidents from real Claude Code sessions, set aside before this version w
 
 **Use this model** when there are many or long incidents to read, or little computing power. **Use the base model with thinking on** when you can wait and the records are of a kind this card does not describe.
 
-[Hugging Face](https://huggingface.co/karmeno/agent-control-mapper) · [Kaggle](https://www.kaggle.com/models/karthikmenon09/agent-control-mapper)
+[**See the demo**](https://huggingface.co/spaces/karmeno/agent-control-mapper) · [Hugging Face](https://huggingface.co/karmeno/agent-control-mapper) · [Kaggle](https://www.kaggle.com/models/karthikmenon09/agent-control-mapper) · [Dataset](https://huggingface.co/datasets/karmeno/agent-control-incidents)
 
 ## What it is for
 When several agents share one system, the log says what happened but not who was in control. The answer is spread over approvals, withdrawals, launch records and sub-agent links, each written by a different tool in its own words and time zone. An investigator has to match all of them to every action. This model does that first pass, and it answers `unknown` when nothing proves control.
