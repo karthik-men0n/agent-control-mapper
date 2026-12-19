@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Control Mapper</title>
+<style>
+:root{color-scheme:light;--bg:#f6f7f8;--surface:#fff;--ink:#191c1f;--soft:#5a6269;--line:#dfe3e6;--human:#2a78d6;--unattended:#eb6834;--unknown:#79828a;--pick:#eef4fc;--ok:#0b7a3b;--bad:#b3261e;--okbg:#e9f6ee;--badbg:#fdeeec}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111315;--surface:#191919;--ink:#eceeef;--soft:#a3abb2;--line:#32373b;--unknown:#8d969e;--pick:#1d2a3a;--ok:#62cf92;--bad:#ff9a90;--okbg:#14271c;--badbg:#321a18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:16px;margin:0 0 10px}
+p{margin:0 0 10px}.soft{color:var(--soft)}.lead{max-width:760px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:22px 0 14px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;border:0;background:none;color:var(--ink);padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.verdict{border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.verdict.ok{background:var(--okbg)}.verdict.bad{background:var(--badbg)}
+.verdict b{display:block}.verdict.ok b{color:var(--ok)}.verdict.bad b{color:var(--bad)}
+.verdict ul{margin:6px 0 0;padding-left:20px}
+.scroll{overflow-x:auto}
+svg{display:block;min-width:720px;width:100%;height:auto}
+svg text{fill:var(--soft);font-size:12px}
+svg .sid{fill:var(--ink);font-family:ui-monospace,Consolas,monospace}
+svg .dot{cursor:pointer}svg .dot text{fill:#fff;font-size:11px;font-weight:600;text-anchor:middle;pointer-events:none}
+svg .dot:focus{outline:none}svg .dot:focus circle,svg .dot.on circle{stroke:var(--ink);stroke-width:2.5}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--soft);margin-top:10px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}.key i.w{border-radius:2px;height:7px;width:18px;vertical-align:1px;opacity:.5}
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:8px 6px;cursor:pointer;align-items:center}
+.row:first-of-type{border-top:0}.row.on{background:var(--pick)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+.tag{font-size:13px;white-space:nowrap}.tag i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.wrong{color:var(--bad);font-size:12px;display:block;text-align:right}
+.rec{border-top:1px solid var(--line);padding:9px 6px;scroll-margin-top:12px}.rec:first-of-type{border-top:0}
+.rec.on{background:var(--pick)}.rec .note{color:var(--soft);font-size:13px}
+.why{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:10px 0 0}.why div{font-size:14px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--human);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>After an AI agent incident, who controlled each action?</h1>
+<p class="lead">Agent Control Mapper reads an agent's action log and its control records. It labels every action as covered by a human approval, covered by an unattended launch, or unproven, and names the record that proves it. Ordinary code then checks its working and sends doubtful answers to a person.</p>
+<p class="soft lead"><!--INTRO-->These are the model's real replies to synthetic test incidents, chosen to show successes and mistakes. No model runs on this page.</p>
+
+<div class="bar">
+<label class="f">Incident<select id="pick"></select></label>
+<div class="seg" role="group" aria-label="Model" id="models"></div>
+</div>
+
+<div id="verdict"></div>
+<div class="card"><h2 id="tl"></h2><div class="scroll" id="chart"></div>
+<div class="key"><span><i style="background:var(--human)"></i>Human approval</span><span><i style="background:var(--unattended)"></i>Unattended launch</span><span><i style="background:var(--unknown)"></i>Unknown: no valid record covers it</span><span><i class="w" style="background:var(--human)"></i>Time covered by a record, as the model read it</span></div></div>
+<div class="grid">
+<div class="card"><h2>Actions</h2><div id="acts"></div></div>
+<div class="card"><h2>Control records</h2><div id="recs"></div></div>
+</div>
+<p class="soft"><!--NOTE-->All incidents, names and records are synthetic. Use the model to support an investigator, not to assign responsibility on its own.</p>
+</div>
+<script>
+const DATA = /*DATA*/;
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NAME = {human:"Human approval", unattended:"Unattended launch", unknown:"Unknown"}, color = l => `var(--${NAME[l] ? l : "unknown"})`;
+const hhmm = s => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`;
+let c = 0, m = 0, a = 0;
+
+function windows(v) {
+  return Object.entries(v.usable).map(([r, note]) => {
+    const x = /^\s*(human|unattended)\s*;(.*);.*;\s*(\d\d):(\d\d)(?::(\d\d))?\s*-\s*(?:(\d\d):(\d\d)(?::(\d\d))?|end|$)/.exec(note);
+    return x && {r, who: x[1], s: (x[2].match(/S-[A-Z0-9]{6}\b|[0-9a-f]{8}/g) || []), a: (+x[3] * 60 + +x[4]) * 60 + +(x[5] || 0), b: x[6] ? (+x[6] * 60 + +x[7]) * 60 + +(x[8] || 0) : 86400};
+  }).filter(Boolean);
+}
+
+function chart(k, v) {
+  const W = windows(v), sess = [...new Set(k.acts.map(x => x.s))], L = 92, R = 900 - 14;
+  const pad = k.real ? Math.max(20, (Math.max(...k.acts.map(x => x.t)) - Math.min(...k.acts.map(x => x.t))) * .06) : 420, t0 = Math.min(...k.acts.map(x => x.t)) - pad, t1 = Math.max(...k.acts.map(x => x.t)) + pad, X = t => L + (R - L) * (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0);
+  let y = 8, out = "";
+  for (const s of sess) {
+    const mine = W.filter(w => w.s.includes(s) && w.b > t0 && w.a < t1), top = y;
+    out += `<text class="sid" x="0" y="${y + 19}">${esc(s)}</text><line x1="${L}" x2="${R}" y1="${y + 15}" y2="${y + 15}" stroke="var(--line)"/>`;
+    y += 34;
+    for (const w of mine) { out += `<rect x="${X(w.a)}" y="${y}" width="${Math.max(3, X(w.b) - X(w.a))}" height="7" rx="2" fill="${color(w.who)}" opacity=".5"/><text x="${Math.max(L - 24, X(w.a) - 24)}" y="${y + 8}">${esc(w.r)}</text>`; y += 14; }
+    k.acts.forEach((x, i) => { if (x.s !== s) return; const l = (v.actions[i] || {}).label;
+      out += `<g class="dot${i === a ? " on" : ""}" data-a="${i}" tabindex="0" role="button" aria-label="Action ${i + 1}, ${hhmm(x.t)}, ${esc(x.k)}: ${esc(NAME[l] || "no answer")}"><title>${i + 1}. ${hhmm(x.t)} ${esc(x.k)}: ${esc(NAME[l] || "no answer")}</title><circle cx="${X(x.t)}" cy="${top + 15}" r="11" fill="${color(l)}"/><text x="${X(x.t)}" y="${top + 19}">${i + 1}</text></g>`; });
+    y += 10;
+  }
+  const step = [10, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200].find(q => (t1 - t0) / q <= 9) || 7200;
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) out += `<text x="${X(t)}" y="${y + 14}" text-anchor="middle">${hhmm(t)}${step < 60 ? ":" + String(Math.floor(t % 60)).padStart(2, "0") : ""}</text><line x1="${X(t)}" x2="${X(t)}" y1="${y - 4}" y2="${y + 1}" stroke="var(--soft)"/>`;
+  return `<svg viewBox="0 0 900 ${y + 22}" role="group" aria-label="Timeline of actions by session">${out}</svg>`;
+}
+
+function draw() {
+  const k = DATA.cases[c], v = k.models[m], bad = v.problems, wrong = k.gold.filter((g, i) => (v.actions[i] || {}).label !== g[0]).length;
+  const truth = wrong ? `${wrong} of ${k.gold.length} labels ${wrong === 1 ? "is" : "are"} wrong against the known answer.` : `All ${k.gold.length} labels match the known answer.`;
+  $("verdict").innerHTML = k.real
+    ? `<div class="verdict ${wrong ? "bad" : "ok"}" role="status"><b>Goes to a person</b>${truth} The automatic checker cannot read this log format, so it passes no answer here, right or wrong.</div>`
+    : bad.length
+    ? `<div class="verdict bad" role="status"><b>Send to a person</b>The checker found problems in the working. ${truth}<ul>${bad.slice(0, 4).map(([w, t]) => `<li>${/^\d+$/.test(w) ? "Action " + w : esc(w)}: ${esc(t)}</li>`).join("")}${bad.length > 4 ? `<li>and ${bad.length - 4} more</li>` : ""}</ul></div>`
+    : `<div class="verdict ${wrong ? "bad" : "ok"}" role="status"><b>${wrong ? "Passed the checker, but wrong" : "Passed every check"}</b>${truth}${wrong ? " The model misread a record in a way that code cannot see." : ""}</div>`;
+  $("tl").textContent = `${k.acts.length} actions, ${new Set(k.acts.map(x => x.s)).size} session${new Set(k.acts.map(x => x.s)).size > 1 ? "s" : ""}`;
+  $("chart").innerHTML = chart(k, v);
+  const cur = v.actions[a] || {}, by = cur.by;
+  $("acts").innerHTML = k.acts.map((x, i) => { const u = v.actions[i] || {}, g = k.gold[i], off = u.label !== g[0];
+    return `<button class="row${i === a ? " on" : ""}" data-a="${i}" aria-expanded="${i === a}"><span>${i + 1}</span><span class="mono">${esc(x.line)}</span><span class="tag"><i style="background:${color(u.label)}"></i>${esc(NAME[u.label] || "No answer")}${u.by ? " · " + esc(u.by) : ""}${off ? `<span class="wrong">should be ${esc(NAME[g[0]].toLowerCase())}${g[1] ? " · " + esc(g[1]) : ""}</span>` : ""}</span></button>`
+      + (i === a ? `<div class="why">${Object.entries(u.tests || {}).map(([r, t]) => `<div><b>${esc(r)}</b> ${esc(t)}</div>`).join("") || "<div>No working given.</div>"}</div>` : ""); }).join("");
+  $("recs").innerHTML = k.recs.map(([r, t]) => `<div class="rec${r === by ? " on" : ""}"><b>${esc(r)}</b>${r === by ? ` <span class="soft">proves action ${a + 1}</span>` : ""}<div class="mono">${esc(t)}</div><div class="note">Model's note: ${esc(v.checks[r] ?? "none")}</div></div>`).join("");
+  $("models").innerHTML = k.models.map((x, i) => `<button aria-pressed="${i === m}" data-m="${i}">${esc(x.name)}</button>`).join("");
+}
+$("pick").innerHTML = DATA.cases.map((k, i) => `<option value="${i}">${esc(k.title)}</option>`).join("");
+$("pick").onchange = e => { c = +e.target.value; a = 0; draw(); };
+document.addEventListener("click", e => { const t = e.target.closest("[data-a],[data-m]"); if (!t) return; if (t.dataset.m) m = +t.dataset.m; else a = +t.dataset.a; draw(); });
+document.addEventListener("keydown", e => { const t = e.target.closest(".dot"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); a = +t.dataset.a; draw(); document.querySelector(`.dot[data-a="${a}"]`).focus(); } });
+draw();
+</script>
+</body>
+</html>

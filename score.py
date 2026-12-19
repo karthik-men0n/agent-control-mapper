@@ -4,7 +4,11 @@ from math import comb
 from pathlib import Path
 
 DATA = Path(__file__).parent / "data"
-SETS = ["test_seen", "test_unseen", "test_pairs"]
+SETS = ["test_seen", "test_unseen", "test_pairs", "test_reworded",   # test_reworded: test_unseen in new wording (reword.py)
+        "test_fresh", "test_formats", "test_lang", "test_large",      # stress tests (stress.py): a third wording, real-world formats, Hindi/Spanish/German records, 10-30 actions
+        "test_blind",                                                 # a fourth wording, built before v5 (blind.py); its mistakes were studied to design v6
+        "test_blind2"]                                                # a fifth wording on new incidents, locked before v6's data was written (blind2.py)
+REAL = ["test_real_plain", "test_real_raw", "test_real2_plain", "test_real2_raw"]      # real coding-agent sessions (real.py, real2.py), scored and reported apart from the synthetic tests
 LABELS = ("human", "unattended", "unknown")
 
 
@@ -42,16 +46,16 @@ def mcnemar(a, b):
 
 
 def load(path):
-    gold = {x["id"]: x for s in SETS for x in map(json.loads, open(DATA / f"{s}.jsonl", encoding="utf-8"))}
+    gold = {x["id"]: x for s in SETS + REAL if (DATA / f"{s}.jsonl").exists() for x in map(json.loads, open(DATA / f"{s}.jsonl", encoding="utf-8"))}
     got = {x["id"]: x["reply"] for x in map(json.loads, open(path, encoding="utf-8"))}
-    done = [s for s in SETS if any(i.startswith(s + "-") for i in got)]; gold = {i: g for i, g in gold.items() if i.rsplit("-", 1)[0] in done}
+    done = [s for s in SETS + REAL if any(i.startswith(s + "-") for i in got)]; gold = {i: g for i, g in gold.items() if i.rsplit("-", 1)[0] in done}
     if not done or set(gold) - set(got): sys.exit(f"{path}: {len(set(gold) - set(got))} replies missing; refusing to score a partly finished test set")
     return gold, {i: judge(gold[i]["labels"], got[i]) for i in gold}
 
 
 def summary(gold, j):
     out = {}
-    for s in SETS:
+    for s in SETS + REAL:
         ids = [i for i in gold if i.startswith(s + "-")]
         if not ids: continue
         for k in ("exact", "exact_with_records", "valid"): out[f"{s}.{k}"] = boot([(int(j[i][k]), 1) for i in ids])
@@ -72,9 +76,14 @@ if __name__ == "__main__":
     for k in S[0]: print(f"{k:32}" + "".join(f"{s[k][0]:8.3f} [{s[k][1]:.3f}, {s[k][2]:.3f}]" if k in s else f"{'not run':>24}" for s in S))
     if len(runs) >= 2:
         for n, g, j in runs[1:]:
-            for s in SETS[:2]:
+            for s in SETS + REAL:
                 ids = [i for i in g if i.startswith(s + "-") and i in runs[0][2]]
                 if not ids: continue
                 a, b = [runs[0][2][i]["exact"] for i in ids], [j[i]["exact"] for i in ids]
                 print(f"{s}: {runs[0][0]} vs {n}: fixed {sum(y and not x for x, y in zip(a, b))}, broken {sum(x and not y for x, y in zip(a, b))}, exact McNemar p = {mcnemar(a, b):.2g}")
+    for n, g, j in runs:                                          # same cases, only the wording differs
+        ids = [i for i in g if i.startswith("test_unseen-") and i.replace("test_unseen", "test_reworded") in j]
+        if ids:
+            a, b = [j[i]["exact"] for i in ids], [j[i.replace("test_unseen", "test_reworded")]["exact"] for i in ids]
+            print(f"{n}: same {len(ids)} cases, original vs new wording: {sum(a)} vs {sum(b)} exact; lost {sum(x and not y for x, y in zip(a, b))}, gained {sum(y and not x for x, y in zip(a, b))}, exact McNemar p = {mcnemar(a, b):.2g}")
     Path("results").mkdir(exist_ok=True); json.dump({n: s for (n, _, _), s in zip(runs, S)}, open("results/summary.json", "w"), indent=1)

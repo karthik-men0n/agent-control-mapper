@@ -1,0 +1,24 @@
+{
+ "created_utc": "2026-12-19T05:04:21Z",
+ "files": {
+  "test_real_plain.jsonl": "1f4c5254d5c366619ee8be6c906333dfa895296d43b7ea4fec7c7401f6e36128",
+  "test_real_raw.jsonl": "15761bff3b133bf1118750bd9e2484fc99f23c526b61e63fcb233f7f592ef6eb"
+ },
+ "incidents": 175,
+ "actions": 1698,
+ "labels": {
+  "unattended": 119,
+  "unknown": 1168,
+  "human": 411
+ },
+ "sources": {
+  "cfahlgren1/SWE-chat": 170,
+  "trace-commons/agent-traces": 5
+ },
+ "incidents_with_parallel_sessions": 4,
+ "sessions_with_a_mode_change_and_no_refused_call": 370,
+ "left_out": {
+  "no clear stretch around a mode change": 195
+ },
+ "rule": "Scored once for each model and reported whatever the result. Not used for training or to choose a version."
+}

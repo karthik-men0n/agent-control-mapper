@@ -1,0 +1,23 @@
+{
+ "created_utc": "2026-12-19T11:28:30Z",
+ "files": {
+  "test_real2_plain.jsonl": "25a0c1e817ba303d1510c761ea2ee91131f95c3aeba1cec4c40765dd19838236",
+  "test_real2_raw.jsonl": "d7d7051a442fc5dbf923c494a4e83b8b3082b1ab3551c45563b91edfe4693b26"
+ },
+ "incidents": 166,
+ "actions": 1616,
+ "labels": {
+  "unknown": 1164,
+  "human": 327,
+  "unattended": 125
+ },
+ "sources": {
+  "cfahlgren1/SWE-chat": 162,
+  "trace-commons/agent-traces": 4
+ },
+ "sessions_tried": 387,
+ "left_out": {
+  "no clear stretch around a mode change": 221
+ },
+ "rule": "Fixed before version 7's data was written. Version 7 replaces version 6 only if it gets significantly more test_real2_raw incidents fully right (exact McNemar p < 0.05) and is not significantly worse on any other test. Development may use test_real_raw, test_real_plain and the nine older synthetic tests, whose mistakes have been studied. test_real2_* is scored once, for version 6 and the final candidate, and reported whatever the result."
+}

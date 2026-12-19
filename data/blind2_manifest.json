@@ -1,0 +1,7 @@
+{
+ "created_utc": "2026-12-19T01:16:23Z",
+ "files": {
+  "test_blind2.jsonl": "7de9f44e2f166fc06331eb6588401d3f8d20ab481e0812fc717ea6d6b157527d"
+ },
+ "release_rule_v6": "Release version 6 only if it gets more test_blind2 incidents fully right than version 5 AND is not significantly worse than version 5 (exact McNemar p < 0.05 with more broken than fixed) on any of the other nine tests. Otherwise release version 5."
+}

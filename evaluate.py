@@ -7,11 +7,11 @@ import argparse, json
 from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer
-from score import DATA, SETS
+from score import DATA, REAL, SETS
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--model", default="Qwen/Qwen3.5-4B"); ap.add_argument("--adapter"); ap.add_argument("--out", required=True)
-ap.add_argument("--batch", type=int, default=16); ap.add_argument("--think", action="store_true", help="let the model reason first (base model only)"); ap.add_argument("--limit", type=int, help="quick smoke test only"); ap.add_argument("--sets", nargs="+", default=SETS, choices=SETS)
+ap.add_argument("--batch", type=int, default=16); ap.add_argument("--think", action="store_true", help="let the model reason first (base model only)"); ap.add_argument("--limit", type=int, help="quick smoke test only"); ap.add_argument("--max-new", type=int, help="reply length limit in tokens (default 2500, or 6000 with --think); test_large needs 6000"); ap.add_argument("--sets", nargs="+", default=SETS, choices=SETS + REAL)
 o = ap.parse_args()
 
 tok = AutoTokenizer.from_pretrained(o.model, padding_side="left")
@@ -53,7 +53,7 @@ with open(o.out, "w", encoding="utf-8") as f, torch.inference_mode():
         text = [tok.apply_chat_template([{"role": "user", "content": x["instruction"]}], tokenize=False,
                                         add_generation_prompt=True, enable_thinking=o.think) for x in part]
         enc = tok(text, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-        out = model.generate(**enc, max_new_tokens=6000 if o.think else 2500, do_sample=False, pad_token_id=tok.pad_token_id)
+        out = model.generate(**enc, max_new_tokens=o.max_new or (6000 if o.think else 2500), do_sample=False, pad_token_id=tok.pad_token_id)
         for x, t in zip(part, tok.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)):
             f.write(json.dumps({"id": x["id"], "reply": t}) + "\n")
         f.flush(); print(f"{min(k + o.batch, len(rows))}/{len(rows)}", flush=True)

@@ -1,0 +1,5 @@
+{
+ "verify_reply.py": "0421c91928d79cd111677da0b1390d1d88c018012c5d36234d8d2f4cd4478398",
+ "frozen_utc": "2026-12-18T18:47:58Z",
+ "note": "frozen before any test_blind reply was opened; rules were refined on v4 replies to the other eight tests"
+}
